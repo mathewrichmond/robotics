@@ -1,0 +1,25 @@
+# Dispatch Service Configuration
+
+dispatch:
+  # REST API settings
+  rest_api:
+    host: 0.0.0.0
+    port: 5000
+    cors_enabled: true
+  
+  # Capability matching settings
+  capability_matching:
+    fuzzy_match: true  # Allow partial capability matches
+    prefer_local: true  # Prefer robots on same LAN
+    timeout: 5.0  # Seconds to wait for robot discovery
+  
+  # Mission queue settings
+  mission_queue:
+    max_concurrent: 10  # Max concurrent missions
+    priority_levels: 5  # Number of priority levels (1-5)
+    default_priority: 3
+    default_timeout: 300.0  # Default mission timeout in seconds
+  
+  # Logging
+  log_level: INFO
+  log_file: /data/logs/dispatch.log

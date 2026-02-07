@@ -1,0 +1,24 @@
+# Training Service Requirements
+
+# Core
+pydantic>=2.0.0
+pyyaml>=6.0
+numpy>=1.24.0
+
+# Communication
+zenoh>=0.10.0
+
+# Deep Learning
+torch>=2.3.0
+# octo-models>=0.1.0  # Pre-trained VLA - install from GitHub
+
+# Data processing
+mcap>=0.6.0
+h5py>=3.8.0
+
+# Experiment tracking
+wandb>=0.15.0
+tensorboard>=2.13.0
+
+# Utilities
+tqdm>=4.65.0

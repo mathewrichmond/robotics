@@ -1,0 +1,49 @@
+# Example capability registration for mobile manipulator
+# Hypothetical future robot with arm and gripper
+
+robot_id: robot-02
+robot_type: mobile_manipulator
+
+capabilities:
+  - vision_3d
+  - lidar
+  - indoor_navigation
+  - manipulation
+  - grasping
+  - object_detection
+
+sensors:
+  cameras:
+    - name: head
+      type: rgbd_camera
+  
+  lidar:
+    type: velodyne_vl16
+    range: 100.0
+    fov: 360.0
+  
+  imu:
+    type: xsens_mti
+    rate: 200
+
+actuators:
+  arm:
+    type: ur5e
+    dof: 6
+    reach: 0.85
+  
+  gripper:
+    type: robotiq_2f85
+    max_width: 0.085
+    max_force: 235.0
+  
+  base:
+    type: mecanum
+    max_velocity: 2.0
+    max_angular_velocity: 3.14
+
+global_frame_origin:
+  x: 0.0
+  y: 0.0
+  z: 0.0
+  reference: "Lab entrance"

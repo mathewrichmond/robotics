@@ -1,0 +1,40 @@
+# Digital Twin Service Configuration
+
+twin:
+  # USD stage settings
+  usd:
+    storage_path: /data/twin/stage.usd
+    auto_save_interval: 30.0  # Save every 30 seconds
+    use_nucleus: false  # Use NVIDIA Nucleus server (requires separate setup)
+    nucleus_url: ""  # omniverse://server/path/to/stage.usd
+  
+  # Map merging settings
+  map_merger:
+    voxel_size: 0.05  # meters
+    max_merge_distance: 0.1  # Maximum distance for merging voxels
+    update_rate: 1.0  # Hz - how often to merge new TSDF updates
+    max_robots: 10  # Maximum number of robots supported
+  
+  # State estimation (GTSAM)
+  state_estimation:
+    enabled: true
+    optimization_interval: 5.0  # Run optimization every 5 seconds
+    use_icp: true  # Use ICP for scan matching
+    loop_closure_threshold: 0.8  # Similarity threshold for loop closure
+  
+  # Loop closure detection
+  loop_closure:
+    enabled: true
+    min_distance: 2.0  # Minimum distance to consider loop closure
+    feature_matching_threshold: 0.75
+    semantic_landmarks: true  # Use semantic landmarks (text, objects)
+  
+  # Publishing settings
+  publishing:
+    global_map_rate: 0.5  # Hz - publish global map updates
+    robot_poses_rate: 10.0  # Hz - publish robot poses
+    semantic_objects_rate: 1.0  # Hz - publish detected objects
+  
+  # Logging
+  log_level: INFO
+  log_file: /data/logs/twin.log

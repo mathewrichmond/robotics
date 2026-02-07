@@ -1,0 +1,95 @@
+# Capability Registration Schema
+# All robot implementations must conform to this schema
+
+# Required fields
+robot_id: string  # Unique robot identifier (e.g., "robot-01")
+robot_type: string  # Robot type from target repo (e.g., "pantilt_stereo")
+
+# List of capability strings
+capabilities:
+  type: array
+  items: string
+  description: |
+    Standard capabilities include:
+    Vision: vision_3d, vision_2d, pan_tilt_cameras, fixed_cameras
+    Sensing: lidar, radar, thermal, audio
+    Navigation: indoor_navigation, outdoor_navigation, stair_climbing, rough_terrain
+    Detection: object_detection, screen_detection, person_detection, text_recognition
+    Manipulation: manipulation, grasping, fine_manipulation
+
+# Optional: Sensor specifications
+sensors:
+  type: object
+  properties:
+    cameras:
+      type: array
+      items:
+        properties:
+          name: string
+          type: string
+          pan_range: [float, float]  # Optional
+          tilt_range: [float, float]  # Optional
+    
+    depth_sensors:
+      type: array
+      items:
+        properties:
+          name: string
+          type: string
+          range: [float, float]  # [min_range, max_range] in meters
+    
+    lidar:
+      type: object
+      properties:
+        type: string
+        range: float
+        fov: float
+    
+    imu:
+      type: object
+      properties:
+        type: string
+        rate: float  # Hz
+
+# Optional: Actuator specifications
+actuators:
+  type: object
+  properties:
+    pan_tilt:
+      type: array
+      items:
+        properties:
+          name: string
+          type: string
+          pan_id: integer  # Optional servo ID
+          tilt_id: integer  # Optional servo ID
+    
+    base:
+      type: object
+      properties:
+        type: string  # e.g., "differential_drive", "mecanum", "omnidirectional"
+        max_velocity: float  # m/s
+        max_angular_velocity: float  # rad/s
+    
+    arm:
+      type: object
+      properties:
+        type: string
+        dof: integer  # Degrees of freedom
+        reach: float  # meters
+    
+    gripper:
+      type: object
+      properties:
+        type: string
+        max_width: float  # meters
+        max_force: float  # Newtons
+
+# Optional: Global frame origin
+global_frame_origin:
+  type: object
+  properties:
+    x: float
+    y: float
+    z: float
+    reference: string  # Human-readable reference point

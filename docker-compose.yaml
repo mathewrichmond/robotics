@@ -1,0 +1,112 @@
+version: '3.8'
+
+services:
+  # Zenoh Router (core communication hub)
+  zenoh-router:
+    build: ./zenoh
+    image: robotics/zenoh-router:latest
+    container_name: zenoh-router
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./zenoh/router.yaml:/etc/zenoh/router.yaml:ro
+
+  # Dispatch Service (mission routing)
+  dispatch:
+    build: ./services/dispatch
+    image: robotics/dispatch:latest
+    container_name: dispatch
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - ZENOH_ROUTER=tcp/localhost:7447
+      - HOST_ID=dispatch-01
+    volumes:
+      - ./services/dispatch/config:/app/config:ro
+    depends_on:
+      - zenoh-router
+
+  # Digital Twin Service
+  twin:
+    build: ./services/twin
+    image: robotics/twin:latest
+    container_name: twin
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - ZENOH_ROUTER=tcp/localhost:7447
+      - HOST_ID=twin-01
+    volumes:
+      - ./services/twin/config:/app/config:ro
+      - twin-data:/data/usd
+    depends_on:
+      - zenoh-router
+
+  # Training Service
+  training:
+    build: ./services/training
+    image: robotics/training:latest
+    container_name: training
+    network_mode: host
+    restart: "no"  # Manual start for training runs
+    environment:
+      - ZENOH_ROUTER=tcp/localhost:7447
+      - HOST_ID=training-01
+    volumes:
+      - ./services/training/config:/app/config:ro
+      - training-data:/data/mcap:ro
+      - training-models:/data/models
+    runtime: nvidia
+    depends_on:
+      - zenoh-router
+
+  # Logging Service
+  logging:
+    build: ./services/logging
+    image: robotics/logging:latest
+    container_name: logging
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - ZENOH_ROUTER=tcp/localhost:7447
+      - HOST_ID=logging-01
+    volumes:
+      - ./services/logging/config:/app/config:ro
+      - logging-data:/data/mcap
+    depends_on:
+      - zenoh-router
+
+  # Planning Service
+  planning:
+    build: ./services/planning
+    image: robotics/planning:latest
+    container_name: planning
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - ZENOH_ROUTER=tcp/localhost:7447
+      - HOST_ID=planning-01
+    depends_on:
+      - zenoh-router
+      - twin
+
+  # Visualization Service
+  visualization:
+    build: ./services/visualization
+    image: robotics/visualization:latest
+    container_name: visualization
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - ZENOH_ROUTER=tcp/localhost:7447
+      - HOST_ID=viz-01
+    ports:
+      - "8080:8080"
+    depends_on:
+      - zenoh-router
+
+volumes:
+  twin-data:
+  training-data:
+  training-models:
+  logging-data:

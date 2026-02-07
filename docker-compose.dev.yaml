@@ -1,0 +1,45 @@
+# Development override for docker-compose
+# Usage: docker-compose -f docker-compose.yaml -f docker-compose.dev.yaml up
+
+version: '3.8'
+
+services:
+  dispatch:
+    build:
+      context: .
+      dockerfile: ./services/dispatch/Dockerfile
+    volumes:
+      - ./services/dispatch/src:/app/src  # Live code reload
+      - ./common:/app/common
+
+  twin:
+    build:
+      context: .
+      dockerfile: ./services/twin/Dockerfile
+    volumes:
+      - ./services/twin/src:/app/src
+      - ./common:/app/common
+
+  logging:
+    build:
+      context: .
+      dockerfile: ./services/logging/Dockerfile
+    volumes:
+      - ./services/logging/src:/app/src
+      - ./common:/app/common
+
+  planning:
+    build:
+      context: .
+      dockerfile: ./services/planning/Dockerfile
+    volumes:
+      - ./services/planning/src:/app/src
+      - ./common:/app/common
+
+  visualization:
+    build:
+      context: .
+      dockerfile: ./services/visualization/Dockerfile
+    volumes:
+      - ./services/visualization/src:/app/src
+      - ./common:/app/common

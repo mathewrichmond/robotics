@@ -1,0 +1,28 @@
+# Digital Twin Service Requirements
+
+# Core
+pydantic>=2.0.0
+pyyaml>=6.0
+numpy>=1.24.0
+
+# Communication
+zenoh>=0.10.0
+
+# OpenUSD (Universal Scene Description)
+# Note: Install via pip or conda depending on platform
+# usd-core>=23.11  # Lighter weight USD
+# pxr>=0.23.0  # Full Pixar USD
+
+# GTSAM (Factor graphs for state estimation)
+# Note: May need to build from source on some platforms
+# gtsam>=4.2.0
+
+# Geometry processing
+trimesh>=4.0.0
+scipy>=1.10.0
+
+# Spatial indexing
+rtree>=1.0.0
+
+# Transforms
+transforms3d>=0.4.1

@@ -1,0 +1,27 @@
+logging_service:
+  mcap:
+    output_path: /data/mcap
+    compression: zstd
+    buffer_size: 10485760  # 10MB
+  
+  topics:
+    # Subscribe to all robot topics by default
+    patterns:
+      - "/robot/*/sensors/**"
+      - "/robot/*/perception/**"
+      - "/robot/*/mission/**"
+      - "/robot/*/subsystem/**"
+  
+  event_detection:
+    enabled: true
+    entropy_threshold: 0.8
+    novelty_threshold: 0.5
+    event_window: 30  # seconds before/after event
+  
+  upload:
+    enabled: false
+    remote_path: ""  # s3://bucket/path or smb://server/share
+    auto_upload: false
+    upload_interval: 3600  # seconds
+  
+  log_level: INFO

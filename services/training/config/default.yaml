@@ -1,0 +1,62 @@
+# Training Service Configuration
+
+training:
+  # Model settings
+  model:
+    name: octo
+    backbone: octo-base  # or octo-small
+    checkpoint_path: /data/models/octo_pretrained.pth
+    output_path: /data/models/octo_finetuned.pth
+  
+  # Training hyperparameters
+  hyperparameters:
+    batch_size: 32
+    learning_rate: 0.0001
+    num_epochs: 100
+    gradient_clip: 1.0
+    mixed_precision: true
+    warmup_steps: 1000
+  
+  # Data settings
+  data:
+    mcap_path: /data/mcap
+    cache_path: /data/training_cache
+    train_split: 0.8
+    val_split: 0.2
+    shuffle: true
+    num_workers: 4
+  
+  # Synthetic data generation
+  synthetic:
+    enabled: true
+    augmentation_factor: 5  # Generate 5x synthetic samples per real sample
+    pose_offset_range: 0.5  # meters - random offset for augmentation
+    angle_offset_range: 15.0  # degrees
+  
+  # Active learning
+  active_learning:
+    enabled: true
+    entropy_threshold: 0.8
+    novelty_threshold: 0.5
+    min_interval_seconds: 60
+    priority_high_duration: 30
+    auto_start_training: false
+    min_samples: 100
+  
+  # Checkpointing
+  checkpointing:
+    save_interval: 10  # Save every 10 epochs
+    keep_last_n: 5  # Keep last 5 checkpoints
+    save_best: true  # Save best model based on validation loss
+  
+  # Experiment tracking
+  tracking:
+    use_wandb: true
+    wandb_project: robotics-vla
+    wandb_entity: ""  # Your W&B username/org
+    use_tensorboard: true
+    tensorboard_dir: /data/logs/tensorboard
+  
+  # Logging
+  log_level: INFO
+  log_file: /data/logs/training.log

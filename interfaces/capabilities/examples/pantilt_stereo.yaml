@@ -1,0 +1,57 @@
+# Example capability registration for pan-tilt stereo robot
+# This would be located in the target repo: jetson-orin-nano/config/capabilities.yaml
+
+robot_id: robot-01
+robot_type: pantilt_stereo
+
+capabilities:
+  - vision_3d
+  - pan_tilt_cameras
+  - indoor_navigation
+  - object_detection
+  - screen_detection
+
+sensors:
+  cameras:
+    - name: left
+      type: realsense_d435
+      pan_range: [-90, 90]
+      tilt_range: [-45, 45]
+    - name: right
+      type: realsense_d435
+      pan_range: [-90, 90]
+      tilt_range: [-45, 45]
+  
+  depth_sensors:
+    - name: left_depth
+      type: realsense_d435_depth
+      range: [0.3, 10.0]
+    - name: right_depth
+      type: realsense_d435_depth
+      range: [0.3, 10.0]
+  
+  imu:
+    type: bmi088
+    rate: 100
+
+actuators:
+  pan_tilt:
+    - name: left_pan_tilt
+      type: dynamixel_xl430
+      pan_id: 1
+      tilt_id: 2
+    - name: right_pan_tilt
+      type: dynamixel_xl430
+      pan_id: 3
+      tilt_id: 4
+  
+  base:
+    type: differential_drive
+    max_velocity: 1.0
+    max_angular_velocity: 1.57
+
+global_frame_origin:
+  x: 0.0
+  y: 0.0
+  z: 0.0
+  reference: "Living room southwest corner"

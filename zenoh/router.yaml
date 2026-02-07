@@ -1,0 +1,50 @@
+## Zenoh Router Configuration for Robotics Platform
+
+# Router mode configuration
+mode: router
+
+# Listen on all interfaces
+listen:
+  endpoints:
+    - tcp/0.0.0.0:7447
+    - udp/0.0.0.0:7447
+
+# Connect to other routers (optional, for multi-site deployments)
+connect:
+  endpoints: []
+  # Example: connect to another router
+  # - tcp/192.168.1.100:7447
+
+# Discovery configuration
+scouting:
+  multicast:
+    enabled: true
+    address: 224.0.0.224:7446
+    interface: auto  # or specify interface name
+  
+  gossip:
+    enabled: true
+    multihop: true
+
+# Storage configuration (optional)
+# storage:
+#   volumes:
+#     - key_expr: "/robot/**/pose"
+#       strip_prefix: ""
+#       backend:
+#         type: memory
+#         capacity: 1000
+
+# Access control (optional)
+# access_control:
+#   enabled: true
+#   rules:
+#     - action: allow
+#       key_expr: "/robot/**"
+#     - action: allow
+#       key_expr: "/twin/**"
+
+# Logging
+log:
+  level: info
+  timestamp: true
