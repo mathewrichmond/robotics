@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: [self-hosted, linux, gpu]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build CI image
+        run: docker build -f Dockerfile.ci -t robotics-ci:${{ github.sha }} .
+
+      - name: black
+        run: |
+          docker run --rm robotics-ci:${{ github.sha }} \
+            black --check --diff common/ services/
+
+      - name: ruff
+        run: |
+          docker run --rm robotics-ci:${{ github.sha }} \
+            ruff check common/ services/
+
+  unit-tests:
+    name: Unit Tests
+    runs-on: [self-hosted, linux, gpu]
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build CI image
+        run: docker build -f Dockerfile.ci -t robotics-ci:${{ github.sha }} .
+
+      - name: Run tests
+        run: |
+          docker run --rm \
+            robotics-ci:${{ github.sha }} \
+            pytest -v --tb=short
+
+  build-images:
+    name: Build Service Images
+    runs-on: [self-hosted, linux, gpu]
+    needs: unit-tests
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      matrix:
+        service: [zenoh, dispatch, twin, logging, planning, visualization, training]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.service }}
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ matrix.service == 'zenoh' && 'zenoh' || format('services/{0}', matrix.service) }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/robotics-${{ matrix.service }}:latest
+            ghcr.io/${{ github.repository_owner }}/robotics-${{ matrix.service }}:sha-${{ github.sha }}
+
+  cleanup:
+    name: Cleanup
+    runs-on: [self-hosted, linux, gpu]
+    needs: [lint, unit-tests]
+    if: always()
+    steps:
+      - name: Remove CI image
+        run: docker rmi robotics-ci:${{ github.sha }} || true

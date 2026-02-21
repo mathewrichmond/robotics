@@ -1,0 +1,102 @@
+name: Deploy Services
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_host:
+        description: 'Target hostname or IP'
+        required: true
+        default: 'isaac.local'
+      services:
+        description: 'Services to deploy (comma-separated, or "all")'
+        required: true
+        default: 'all'
+      environment:
+        description: 'Deployment environment'
+        required: true
+        type: choice
+        options:
+          - dev
+          - production
+
+env:
+  DEPLOY_USER: nano
+  REGISTRY: ghcr.io
+
+jobs:
+  deploy:
+    name: Deploy to ${{ github.event.inputs.target_host }}
+    runs-on: [self-hosted, linux, gpu]
+
+    environment: ${{ github.event.inputs.environment }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.JETSON_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H ${{ github.event.inputs.target_host }} >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Test SSH connection
+        run: |
+          ssh -i ~/.ssh/deploy_key -o ConnectTimeout=10 \
+            ${{ env.DEPLOY_USER }}@${{ github.event.inputs.target_host }} \
+            "echo 'SSH OK: $(hostname)'"
+
+      - name: Log in to ghcr.io on target
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+            ${{ env.DEPLOY_USER }}@${{ github.event.inputs.target_host }} \
+            "echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u ${{ github.actor }} --password-stdin"
+
+      - name: Sync compose files and config
+        run: |
+          rsync -avz \
+            -e "ssh -i ~/.ssh/deploy_key" \
+            --include='docker-compose.yaml' \
+            --include='docker-compose.dev.yaml' \
+            --include='config/***' \
+            --include='zenoh/***' \
+            --exclude='*' \
+            ./ ${{ env.DEPLOY_USER }}@${{ github.event.inputs.target_host }}:~/src/robotics/
+
+      - name: Pull images and restart services
+        run: |
+          SERVICES="${{ github.event.inputs.services }}"
+          IMAGE_TAG="sha-${{ github.sha }}"
+
+          ssh -i ~/.ssh/deploy_key \
+            ${{ env.DEPLOY_USER }}@${{ github.event.inputs.target_host }} << EOF
+            set -e
+            cd ~/src/robotics
+
+            if [ "$SERVICES" = "all" ]; then
+              docker compose pull
+              docker compose up -d --remove-orphans
+            else
+              # Deploy specific services
+              IFS=',' read -ra SVC_LIST <<< "$SERVICES"
+              for svc in "\${SVC_LIST[@]}"; do
+                svc=\$(echo "\$svc" | xargs)  # trim whitespace
+                echo "Deploying \$svc ..."
+                docker compose pull "\$svc"
+                docker compose up -d "\$svc"
+              done
+            fi
+
+            echo "Service status:"
+            docker compose ps
+          EOF
+
+      - name: Health check
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+            ${{ env.DEPLOY_USER }}@${{ github.event.inputs.target_host }} \
+            "cd ~/src/robotics && docker compose ps --format 'table {{.Name}}\t{{.Status}}'"
+
+      - name: Cleanup SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
