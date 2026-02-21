@@ -12,8 +12,11 @@
 #   # Interactive (prompts for token + GitHub username):
 #   bash scripts/setup/setup-runner.sh
 #
-#   # Non-interactive:
+#   # Non-interactive (org/user level):
 #   GITHUB_OWNER=<username-or-org> GITHUB_TOKEN=<pat> bash scripts/setup/setup-runner.sh
+#
+#   # Repo level (no PAT needed - paste token from GitHub UI directly):
+#   GITHUB_OWNER=<username> GITHUB_REPO=<repo> GITHUB_TOKEN=<pat> bash scripts/setup/setup-runner.sh
 
 set -euo pipefail
 
@@ -35,7 +38,7 @@ if [[ -z "${GITHUB_OWNER:-}" ]]; then
 fi
 
 if [[ -z "${GITHUB_TOKEN:-}" ]]; then
-    read -rsp "GitHub Personal Access Token (manage_runners scope): " GITHUB_TOKEN
+    read -rsp "GitHub Personal Access Token (or paste registration token directly if GITHUB_REPO set): " GITHUB_TOKEN
     echo ""
 fi
 
@@ -44,30 +47,41 @@ fi
 # ─────────────────────────────────────────────────────────────────────────────
 step "Fetching runner registration token from GitHub API"
 
-REG_TOKEN=$(curl -s -X POST \
-    -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-    -H "Accept: application/vnd.github+json" \
-    -H "X-GitHub-Api-Version: 2022-11-28" \
-    "https://api.github.com/orgs/${GITHUB_OWNER}/actions/runners/registration-token" \
-    2>/dev/null | grep -o '"token":"[^"]*"' | cut -d'"' -f4 || true)
-
-# Fall back to user-level if org token fails
-if [[ -z "${REG_TOKEN}" ]]; then
+# If a specific repo is set, register at repo level
+if [[ -n "${GITHUB_REPO:-}" ]]; then
+    info "Registering at repo level: ${GITHUB_OWNER}/${GITHUB_REPO}"
     REG_TOKEN=$(curl -s -X POST \
         -H "Authorization: Bearer ${GITHUB_TOKEN}" \
         -H "Accept: application/vnd.github+json" \
         -H "X-GitHub-Api-Version: 2022-11-28" \
-        "https://api.github.com/user/actions/runners/registration-token" \
+        "https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/runners/registration-token" \
         2>/dev/null | grep -o '"token":"[^"]*"' | cut -d'"' -f4 || true)
-    RUNNER_URL="https://github.com/${GITHUB_OWNER}"
-    info "Using user-level runner (not org). URL: ${RUNNER_URL}"
+    RUNNER_URL="https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}"
 else
+    # Try org-level first, fall back to user-level
+    REG_TOKEN=$(curl -s -X POST \
+        -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+        -H "Accept: application/vnd.github+json" \
+        -H "X-GitHub-Api-Version: 2022-11-28" \
+        "https://api.github.com/orgs/${GITHUB_OWNER}/actions/runners/registration-token" \
+        2>/dev/null | grep -o '"token":"[^"]*"' | cut -d'"' -f4 || true)
+
+    if [[ -z "${REG_TOKEN}" ]]; then
+        REG_TOKEN=$(curl -s -X POST \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/user/actions/runners/registration-token" \
+            2>/dev/null | grep -o '"token":"[^"]*"' | cut -d'"' -f4 || true)
+        info "Using user-level runner"
+    else
+        info "Using org-level runner"
+    fi
     RUNNER_URL="https://github.com/${GITHUB_OWNER}"
-    info "Using org-level runner. URL: ${RUNNER_URL}"
 fi
 
 if [[ -z "${REG_TOKEN}" ]]; then
-    fail "Could not fetch registration token. Check GITHUB_TOKEN has 'manage_runners:org' or 'repo' scope."
+    fail "Could not fetch registration token. Check your PAT has 'repo' scope (Settings → Developer settings → Personal access tokens)."
 fi
 ok "Registration token obtained"
 
